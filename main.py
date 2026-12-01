@@ -30,6 +30,14 @@ while True:
         data=rgb_frame
     )
     result = detector.detect(mp_image)
+
+    height, width, waste = frame.shape
+
+    for hand in result.hand_landmarks:
+        for landmark in hand:
+            x = int(landmark.x * width)
+            y = int(landmark.y * height)
+            cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
     
     if cv2.waitKey(1) == ord("q"):
         break
