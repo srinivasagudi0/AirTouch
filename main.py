@@ -1,13 +1,16 @@
 import cv2
+import time
 
-camera = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
 print(camera.isOpened())
+time.sleep(2)
 
 while True:
     sucess, frame = camera.read()
-    print(sucess)
+    print(frame.mean() if sucess else "No frame")
     if not sucess:
-        break
+        time.sleep(0.1)
+        continue
     
     cv2.imshow("AIRTOUCH", frame)
 
