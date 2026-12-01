@@ -22,7 +22,15 @@ while True:
         continue
     
     cv2.imshow("AIRTOUCH", frame)
+    frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
+    mp_image = mp.Image(
+        image_format=mp.ImageFormat.SRGB,
+        data=rgb_frame
+    )
+    result = detector.detect(mp_image)
+    
     if cv2.waitKey(1) == ord("q"):
         break
 
