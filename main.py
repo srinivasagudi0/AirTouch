@@ -1,9 +1,18 @@
 import cv2
 import time
+import mediapipe as mp
+from mediapipe.tasks.python import vision, BaseOptions
 
+options = vision.HandLandmarkerOptions(
+    base_options= BaseOptions(
+        model_asset_path="hand_landmarker.task"
+    ),
+    num_hands=1
+)
 camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
 print(camera.isOpened())
 time.sleep(2)
+detector = vision.HandLandmarker.create_from_options(options)
 
 while True:
     sucess, frame = camera.read()
