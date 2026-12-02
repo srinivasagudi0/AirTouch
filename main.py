@@ -38,6 +38,15 @@ while True:
         # this will be mouse position
         index_x = int(index_tip.x * width)
         index_y = int(index_tip.y * height)
+        cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
+        cv2.putText(
+            frame,
+            f"x: {index_x}, y: {index_y}",
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.8,
+            (0,255,0),
+            2
+        )
         for landmark in hand:
             x = int(landmark.x * width)
             y = int(landmark.y * height)
