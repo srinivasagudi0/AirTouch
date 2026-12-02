@@ -29,12 +29,12 @@ def finger_angle(a,b,c):
     cb = (c.x - b.x, c.y - b.y, c.z - b.z)
 
     dot = sum(x * y for x,y in zip(ab, cb))
-    length = math.hypot(math.hypot(*ab), math.hypot(*cb))
+    length = math.hypot(*ab) * math.hypot(*cb)
 
     if length == 0:
         return 0.0
 
-    cosine = max(1, min(-1, (dot / length)))
+    cosine = max(-1, min(1, dot / length))
     return math.degrees(math.acos(cosine))
 
 def finger_distance(a,b):
@@ -101,7 +101,7 @@ while True:
 
         valid_pinch = (
             distance < 0.22
-            and distance + 0.88 < min(
+            and distance + 0.08 < min(
                 middle_distance,
                 ring_distance,
                 pinky_distance
@@ -112,7 +112,7 @@ while True:
             if not is_pinching:
                 pyautogui.click()
                 is_pinching = True
-        elif distance > 0.06:
+        elif distance > 0.35:
             is_pinching = False
 
         
