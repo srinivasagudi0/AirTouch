@@ -12,7 +12,7 @@ options = vision.HandLandmarkerOptions(
     ),
     num_hands=1
 )
-camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
+camera = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
 camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 camera.set(cv2.CAP_PROP_FPS, 30)
@@ -43,7 +43,12 @@ def finger_distance(a,b):
         a.y - b.y,
         a.z - b.z
     )
-    
+
+airscroll_active = False
+activation_frames = 0
+idle_frames = 0
+
+
 while True:
     sucess, frame = camera.read()
     print(frame.mean() if sucess else "No frame")
@@ -75,6 +80,16 @@ while True:
         middle_open = finger_angle(hand[9], hand[10], hand[12]) > 150
         ring_open = finger_angle(hand[13], hand[14], hand[16]) > 150
         pinky_open = finger_angle(hand[17], hand[18], hand[20]) > 150
+
+        activate_scroll = (
+            index_open and middle_open
+            and not ring_open and not pinky_open
+        )
+        idle_gesture = (
+            not index_open and not middle_open
+            and not ring_open and not pinky_open
+        ) # cancels scrolling mode and reeutrns to normal mouse movement and also will be useful in future.
+
         thumb_open = math.hypot(
             hand[4].x - hand[5].x,
             hand[4].y - hand[5].y
@@ -91,6 +106,7 @@ while True:
             and not pinky_open
             and distance > 0.40
             and not is_pinching
+            and not activate_scroll
         )
         # this will be mouse position
         index_x = int(index_tip.x * width)
@@ -106,6 +122,7 @@ while True:
                 ring_distance,
                 pinky_distance
             )
+            and not activate_scroll
         )
 
         if valid_pinch and other_finger_folded:
@@ -115,7 +132,20 @@ while True:
         elif distance > 0.35:
             is_pinching = False
 
-        
+        if activate_scroll:
+            activation_frames += 1
+        else:
+            activation_frames = 0
+
+        if idle_gesture:
+            idle_frames += 1
+        else:
+            idle_frames = 0
+
+        if activation_frames > 5:
+            airscroll_active = True
+        elif idle_frames > 5:
+            airscroll_active = False
                 
 
         if move_mode:
