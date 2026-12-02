@@ -34,6 +34,10 @@ while True:
     height, width, waste = frame.shape
 
     for hand in result.hand_landmarks:
+        index_tip = hand[8]
+        # this will be mouse position
+        index_x = int(index_tip.x * width)
+        index_y = int(index_tip.y * height)
         for landmark in hand:
             x = int(landmark.x * width)
             y = int(landmark.y * height)
