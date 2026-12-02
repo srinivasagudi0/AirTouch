@@ -40,7 +40,32 @@ scroll_accumulator = 0.0
 scroll_sensitivity = 120
 
 
+def draw_air_surface(frame):
+    height, width = frame.shipe[:2]
+    overlay = frame.copy()
+    spacing = 20
 
+    for x in range(0, width, spacing):
+        for y in range(0, height, spacing):
+            cv2.circle(
+                overlay,
+                (x, y),
+                2,
+                (255, 220, 80),
+                -1
+            )
+    cv2.addWeighted(overlay, 0.65, frame, 0.35, 0, frame)
+
+    cv2.putText(
+        frame,
+        "Air Mode Active",
+        (20, 35),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (255, 220, 80),
+        2
+    )
+    return frame
 
 # makes sure fingers can be little relaxed and still be considered open, this is important for the scrolling gesture.
 def finger_angle(a,b,c):
@@ -178,7 +203,7 @@ while True:
         elif idle_frames > 10:
             airscroll_active = False
                 
-
+        """
         if airscroll_active and index_open and other_finger_folded:
             current_y = hand[8].y
 
@@ -194,6 +219,11 @@ while True:
         else:
             previous_scroll_y = None
             scroll_accumulator = 0.0
+        """
+        
+        if air_scroll:
+            frame = draw_air_surface(frame)
+
 
         if move_mode:
             movement = math.hypot(
