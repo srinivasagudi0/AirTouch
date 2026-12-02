@@ -22,6 +22,7 @@ detector = vision.HandLandmarker.create_from_options(options)
 pyautogui.PAUSE = 0
 smooth_x, smooth_y = pyautogui.position()
 smoothing = 0.25
+is_pinching = False
 
 while True:
     sucess, frame = camera.read()
@@ -44,7 +45,10 @@ while True:
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
-        thump_tip = hand[4]
+        thumb_tip = hand[4]
+        distance = math.hypot(
+            
+        )
         index_open = hand[8].y < hand[6].y
         middle_open = hand[12].y < hand[10].y
         ring_open = hand[16].y < hand[14].y
@@ -69,6 +73,14 @@ while True:
         # Map the index finger position to the screen
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
+
+        if distance < 0.04 and other_finger_folded:
+            if not is_pinching:
+                pyautogui.click()
+                is_pinching = True
+        elif distance > 0.06:
+            is_pinching = False
+                
 
         if move_mode and not is_pinching:
             smooth_x += (mouse_x - smooth_x) * smoothing
