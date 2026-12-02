@@ -34,6 +34,9 @@ is_pinching = False
 
 
 # scrolling settings
+previous_scroll_y = None
+scroll_accumulator = 0.0
+scroll_sensitivity = 120
 
 
 # makes sure fingers can be little relaxed and still be considered open, this is important for the scrolling gesture.
@@ -87,6 +90,8 @@ while True:
         airscroll_active = False
         activation_frames = 0
         idle_frames = 0
+        previous_scroll_y = None
+        scroll_accumulator = 0.0
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
@@ -167,6 +172,22 @@ while True:
         elif idle_frames > 5:
             airscroll_active = False
                 
+
+        if airscroll_active and index_open and other_finger_folded:
+            current_y = hand[8].y
+
+            if previous_scroll_y is not None:
+                delta = current_y - previous_scroll_y
+                scroll_accumulator += delta * scroll_sensitivity
+                steps = int(scroll_accumulator)
+
+                if steps != 0:
+                    pyautogui.scroll(steps)
+                    scroll_accumulator -= steps
+            previous_scroll_y = current_y
+        else:
+            previous_scroll_y = None
+            scroll_accumulator = 0.0
 
         if move_mode:
             movement = math.hypot(
