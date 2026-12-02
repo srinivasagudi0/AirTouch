@@ -43,6 +43,15 @@ while True:
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
+        thump_tip = hand[4]
+        index_open = hand[8].y < hand[6].y
+        middle_open = hand[12].y < hand[10].y
+        ring_open = hand[16].y < hand[14].y
+        pinky_open = hand[20].y < hand[18].y
+        thumb_open = math.hypot(
+            hand[4].x - hand[3].x,
+            hand[4].y - hand[3].y
+        )
         # this will be mouse position
         index_x = int(index_tip.x * width)
         index_y = int(index_tip.y * height)
