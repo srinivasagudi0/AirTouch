@@ -21,8 +21,8 @@ while True:
         time.sleep(0.1)
         continue
     
-    cv2.imshow("AIRTOUCH", frame)
-    frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    
+    frame = cv2.flip(frame, 1)
     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
     mp_image = mp.Image(
@@ -38,7 +38,8 @@ while True:
             x = int(landmark.x * width)
             y = int(landmark.y * height)
             cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
-    
+
+    cv2.imshow("AIRTOUCH", frame)
     if cv2.waitKey(1) == ord("q"):
         break
 
