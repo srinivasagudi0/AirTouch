@@ -41,7 +41,7 @@ scroll_sensitivity = 120
 
 
 def draw_air_surface(frame):
-    height, width = frame.shipe[:2]
+    height, width = frame.shape[:2]
     overlay = frame.copy()
     spacing = 20
 
@@ -220,12 +220,9 @@ while True:
             previous_scroll_y = None
             scroll_accumulator = 0.0
         """
-        
-        if air_scroll:
-            frame = draw_air_surface(frame)
 
 
-        if move_mode:
+        if move_mode and not airscroll_active:
             movement = math.hypot(
                 mouse_x - smooth_x,
                 mouse_y - smooth_y
@@ -253,7 +250,10 @@ while True:
             y = int(landmark.y * height)
             cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
-    mode_text = "AirScroll" if airscroll_active else "Normal"
+    if airscroll_active:
+        frame = draw_air_surface(frame)
+
+    mode_text = "Air Mode" if airscroll_active else "Normal Mode"
 
     cv2.putText(
         frame,
