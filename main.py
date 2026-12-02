@@ -68,6 +68,11 @@ while True:
 
     height, width, waste = frame.shape
 
+    if not result.hand_landmarks:
+        airscroll_active = False
+        activation_frames = 0
+        idle_frames = 0
+
     for hand in result.hand_landmarks:
         index_tip = hand[8]
         thumb_tip = hand[4]
@@ -176,6 +181,17 @@ while True:
             y = int(landmark.y * height)
             cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
+    mode_text = "AirScroll" if airscroll_active else "Normal"
+
+    cv2.putText(
+        frame,
+        mode_text,
+        (20, 80),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.8,
+        (0, 255, 0),
+        2
+    )
     cv2.imshow("AIRTOUCH", frame)
     if cv2.waitKey(1) == ord("q"):
         break
