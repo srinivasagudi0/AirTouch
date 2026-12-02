@@ -47,16 +47,17 @@ while True:
         index_tip = hand[8]
         thumb_tip = hand[4]
         distance = math.hypot(
-            
+            index_tip.x - thumb_tip.x,
+            index_tip.y - thumb_tip.y
         )
         index_open = hand[8].y < hand[6].y
         middle_open = hand[12].y < hand[10].y
         ring_open = hand[16].y < hand[14].y
         pinky_open = hand[20].y < hand[18].y
         thumb_open = math.hypot(
-            hand[4].x - hand[3].x,
-            hand[4].y - hand[3].y
-        )
+            hand[4].x - hand[5].x,
+            hand[4].y - hand[5].y
+        ) > 0.08
         other_finger_folded = (
             not middle_open
             and not ring_open
@@ -64,8 +65,9 @@ while True:
         )
         move_mode = (
             index_open
-            and other_finger_folded
-            and thumb_open > 0.06
+            and not thumb_open
+            and not thumb_open
+            and distance > 0.06
         )
         # this will be mouse position
         index_x = int(index_tip.x * width)
