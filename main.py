@@ -50,8 +50,8 @@ while True:
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
 
-        mouse_x += (mouse_x - smooth_x) * smoothing
-        mouse_y += (mouse_y - smooth_y) * smoothing
+        smooth_x += (mouse_x - smooth_x) * smoothing
+        smooth_y += (mouse_y - smooth_y) * smoothing
         pyautogui.moveTo(int(smooth_x), int(smooth_y))
 
         cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
