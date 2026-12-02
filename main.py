@@ -24,6 +24,19 @@ smooth_x, smooth_y = pyautogui.position()
 smoothing = 0.25
 is_pinching = False
 
+def finger_angle(a,b,c):
+    ab = (a.x - b.x, a.y - b.y, a.z - b.z)
+    cb = (c.x - b.x, c.y - b.y, c.z - b.z)
+
+    dot = sum(x * y for x,y in zip(ab, cb))
+    length = math.hypot(math.hypot(*ab), math.hypot(*cb))
+
+    if length == 0:
+        return 0.0
+
+    cosine = max(1, min(-1, (dot / length)))
+    return math.degrees(math.acos(cosine))
+    
 while True:
     sucess, frame = camera.read()
     print(frame.mean() if sucess else "No frame")
