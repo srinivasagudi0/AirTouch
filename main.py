@@ -5,13 +5,18 @@ import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 import pyautogui
 
+# screen size
 screen_width, screen_height = pyautogui.size()
+
+# hand recognition model options, baiscally the model that puts the dots on the hand.
 options = vision.HandLandmarkerOptions(
     base_options= BaseOptions(
         model_asset_path="hand_landmarker.task"
     ),
     num_hands=1
 )
+
+#camera setup
 camera = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
 camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
@@ -19,11 +24,19 @@ camera.set(cv2.CAP_PROP_FPS, 30)
 print(camera.isOpened())
 time.sleep(2)
 detector = vision.HandLandmarker.create_from_options(options)
-pyautogui.PAUSE = 0
+
+pyautogui.PAUSE = 0 # no delay between pyautogui actions
+
+# cursor/mouse movements
 smooth_x, smooth_y = pyautogui.position()
 smoothing = 0.25
 is_pinching = False
 
+
+# scrolling settings
+
+
+# makes sure fingers can be little relaxed and still be considered open, this is important for the scrolling gesture.
 def finger_angle(a,b,c):
     ab = (a.x - b.x, a.y - b.y, a.z - b.z)
     cb = (c.x - b.x, c.y - b.y, c.z - b.z)
@@ -44,11 +57,13 @@ def finger_distance(a,b):
         a.z - b.z
     )
 
+# scrool activation and idle gesture and settings
 airscroll_active = False
 activation_frames = 0
 idle_frames = 0
 
 
+#document below lateer
 while True:
     sucess, frame = camera.read()
     print(frame.mean() if sucess else "No frame")
@@ -111,7 +126,7 @@ while True:
             and not pinky_open
             and distance > 0.40
             and not is_pinching
-            and not activate_scroll
+            and not airscroll_active
         )
         # this will be mouse position
         index_x = int(index_tip.x * width)
@@ -127,7 +142,7 @@ while True:
                 ring_distance,
                 pinky_distance
             )
-            and not activate_scroll
+            and not airscroll_active
         )
 
         if valid_pinch and other_finger_folded:
