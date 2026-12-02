@@ -12,9 +12,13 @@ options = vision.HandLandmarkerOptions(
     num_hands=1
 )
 camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
+camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+camera.set(cv2.CAP_PROP_FPS, 30)
 print(camera.isOpened())
 time.sleep(2)
 detector = vision.HandLandmarker.create_from_options(options)
+pyautogui.PAUSE = 0
 
 while True:
     sucess, frame = camera.read()
