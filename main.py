@@ -2,7 +2,9 @@ import cv2
 import time
 import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
+import pyautogui
 
+screen_width, screen_height = pyautogui.size()
 options = vision.HandLandmarkerOptions(
     base_options= BaseOptions(
         model_asset_path="hand_landmarker.task"
@@ -38,6 +40,10 @@ while True:
         # this will be mouse position
         index_x = int(index_tip.x * width)
         index_y = int(index_tip.y * height)
+        # Map the index finger position to the screen
+        mouse_x = int((index_x / width) * screen_width)
+        mouse_y = int((index_y / height) * screen_height)
+        pyautogui.moveTo(mouse_x, mouse_y)
         cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
         cv2.putText(
             frame,
