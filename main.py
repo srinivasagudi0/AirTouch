@@ -42,6 +42,7 @@ while True:
         cv2.putText(
             frame,
             f"x: {index_x}, y: {index_y}",
+            (20,40),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.8,
             (0,255,0),
