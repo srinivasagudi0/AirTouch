@@ -4,6 +4,7 @@ import time
 import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 import pyautogui
+from collections import deque
 
 # screen size
 screen_width, screen_height = pyautogui.size()
@@ -38,6 +39,23 @@ previous_scroll_y = None
 scroll_accumulator = 0.0
 scroll_sensitivity = 120
 
+
+# cruise control settings
+cruise_active = False
+cruise_direction = 0
+cruise_speed = 3
+gesture_history = deque(maxlen=60)
+last_scroll_time = 0
+scroll_interval = 0.8
+
+
+def get_fingertips_center(hand):
+    index_tip = hand[8]
+    middle_tip = hand[12]
+
+    x = (index_tip.x + middle_tip.x) / 2
+    y = (index_tip.y + middle_tip.y) / 2
+    return x, y
 
 # makes sure fingers can be little relaxed and still be considered open, this is important for the scrolling gesture.
 def finger_angle(a,b,c):
