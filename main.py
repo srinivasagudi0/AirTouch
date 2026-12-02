@@ -63,10 +63,10 @@ while True:
             index_tip.x - thumb_tip.x,
             index_tip.y - thumb_tip.y
         )
-        index_open = hand[8].y < hand[6].y
-        middle_open = hand[12].y < hand[10].y
-        ring_open = hand[16].y < hand[14].y
-        pinky_open = hand[20].y < hand[18].y
+        index_open = finger_angle(hand[5], hand[6], hand[8]) > 140
+        middle_open = finger_angle(hand[9], hand[10], hand[12]) > 150
+        ring_open = finger_angle(hand[13], hand[14], hand[16]) > 150
+        pinky_open = finger_angle(hand[17], hand[18], hand[20]) > 150
         thumb_open = math.hypot(
             hand[4].x - hand[5].x,
             hand[4].y - hand[5].y
