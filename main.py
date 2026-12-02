@@ -19,6 +19,8 @@ print(camera.isOpened())
 time.sleep(2)
 detector = vision.HandLandmarker.create_from_options(options)
 pyautogui.PAUSE = 0
+smooth_x, smooth_y = pyautogui.position()
+smoothing = 0.25
 
 while True:
     sucess, frame = camera.read()
@@ -47,7 +49,11 @@ while True:
         # Map the index finger position to the screen
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
-        pyautogui.moveTo(mouse_x, mouse_y)
+
+        mouse_x += (mouse_x - smooth_x) * smoothing
+        mouse_y += (mouse_y - smooth_y) * smoothing
+        pyautogui.moveTo(int(smooth_x), int(smooth_y))
+
         cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
         cv2.putText(
             frame,
