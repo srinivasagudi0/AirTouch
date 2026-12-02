@@ -49,6 +49,46 @@ last_scroll_time = 0
 scroll_interval = 0.8
 
 
+
+def detect_circle(history):
+    if len(history) < 20:
+        return False
+
+    points = list(history)
+    cx = sum(p[0] for p in points) / len(points)
+    cy = sum(p[1] for p in points) / len(points)
+
+    angles = [
+        math.atan2(y-cy, x-cx)
+        for x, y in points
+    ]
+
+    total_rotation = 0
+
+    for i in range(1, len(angles)):
+        difference = angles[i] - angles[i-1]
+
+        while difference > math.pi:
+            difference -= 2 * math.pi
+        while difference < -math.pi:
+            difference += 2 * math.pi
+        total_rotation += difference
+
+    radius = sum(
+        math.hypot(x-cx, y-cy)
+        for x, y in points
+    ) / len(points) if points else 0.0
+
+    if radius < 0.025:
+        return 0
+    if total_rotation > math.pi * 1.5:
+        return -1
+    if total_rotation < -math.pi * 1.5:
+        return 1
+    return 0
+
+
+# get the center point of index and middle fingetips, so that we can see what way it is turning (clock or counterclockwise, if we run it enough times.)
 def get_fingertips_center(hand):
     index_tip = hand[8]
     middle_tip = hand[12]
