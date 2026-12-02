@@ -36,6 +36,13 @@ def finger_angle(a,b,c):
 
     cosine = max(1, min(-1, (dot / length)))
     return math.degrees(math.acos(cosine))
+
+def finger_distance(a,b):
+    return math.hypot(
+        a.x - b.x,
+        a.y - b.y,
+        a.z - b.z
+    )
     
 while True:
     sucess, frame = camera.read()
@@ -59,10 +66,11 @@ while True:
     for hand in result.hand_landmarks:
         index_tip = hand[8]
         thumb_tip = hand[4]
-        distance = math.hypot(
-            index_tip.x - thumb_tip.x,
-            index_tip.y - thumb_tip.y
-        )
+        palm_size = max(finger_distance(hand[0], hand[9]), 0.001)
+        distance = finger_distance(thumb_tip, index_tip) / palm_size
+        middle_distance = finger_distance(hand[4], hand[12]) / palm_size
+        ring_distance = finger_distance(hand[4], hand[16]) / palm_size
+        pinky_distance = finger_distance(hand[4], hand[20]) / palm_size
         index_open = finger_angle(hand[5], hand[6], hand[8]) > 140
         middle_open = finger_angle(hand[9], hand[10], hand[12]) > 150
         ring_open = finger_angle(hand[13], hand[14], hand[16]) > 150
@@ -78,9 +86,11 @@ while True:
         )
         move_mode = (
             index_open
-            and not thumb_open
-            and not thumb_open
-            and distance > 0.06
+            and not middle_open
+            and not ring_open
+            and not pinky_open
+            and distance > 0.40
+            and not is_pinching
         )
         # this will be mouse position
         index_x = int(index_tip.x * width)
@@ -89,19 +99,38 @@ while True:
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
 
-        if distance < 0.04 and other_finger_folded:
+        valid_pinch = (
+            distance < 0.22
+            and distance + 0.88 < min(
+                middle_distance,
+                ring_distance,
+                pinky_distance
+            )
+        )
+
+        if valid_pinch and other_finger_folded:
             if not is_pinching:
                 pyautogui.click()
                 is_pinching = True
         elif distance > 0.06:
             is_pinching = False
+
+        
                 
 
-        if move_mode and not is_pinching:
-            smooth_x += (mouse_x - smooth_x) * smoothing
-            smooth_y += (mouse_y - smooth_y) * smoothing
-            pyautogui.moveTo(int(smooth_x), int(smooth_y))
+        if move_mode:
+            movement = math.hypot(
+                mouse_x - smooth_x,
+                mouse_y - smooth_y
+            )
+            alpha = min(0.45, 0.08 + movement / 1000)
 
+            if movement > 3:
+                smooth_x += (mouse_x - smooth_x) * alpha
+                smooth_y += (mouse_y - smooth_y) * alpha
+                pyautogui.moveTo(int(smooth_x), int(smooth_y))
+        else:
+            smooth_x, smooth_y = pyautogui.position()
         cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
         cv2.putText(
             frame,
