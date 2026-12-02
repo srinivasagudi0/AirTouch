@@ -87,7 +87,6 @@ while True:
     height, width, waste = frame.shape
 
     if not result.hand_landmarks:
-        airscroll_active = False
         activation_frames = 0
         idle_frames = 0
         previous_scroll_y = None
@@ -111,9 +110,11 @@ while True:
             and not ring_open and not pinky_open
         )
         idle_gesture = (
-            not index_open and not middle_open
-            and not ring_open and not pinky_open
-        ) # cancels scrolling mode and reeutrns to normal mouse movement and also will be useful in future.
+            finger_angle(hand[5], hand[6], hand[8]) < 100
+            and finger_angle(hand[9], hand[10], hand[12]) < 100
+            and finger_angle(hand[13], hand[14], hand[16]) < 100
+            and finger_angle(hand[17], hand[18], hand[20]) < 100
+        ) # cancels scrolling mode and reeutrns to normal mouse movement and also will be useful in future.sa
 
         thumb_open = math.hypot(
             hand[4].x - hand[5].x,
@@ -169,7 +170,7 @@ while True:
 
         if activation_frames > 5:
             airscroll_active = True
-        elif idle_frames > 5:
+        elif idle_frames > 10:
             airscroll_active = False
                 
 
@@ -234,3 +235,7 @@ while True:
 
 camera.release()
 cv2.destroyAllWindows()
+
+
+## to do:
+# document while true lop[]
