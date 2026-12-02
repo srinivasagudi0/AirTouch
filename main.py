@@ -1,3 +1,4 @@
+import math
 import cv2
 import time
 import mediapipe as mp
@@ -52,6 +53,16 @@ while True:
             hand[4].x - hand[3].x,
             hand[4].y - hand[3].y
         )
+        other_finger_folded = (
+            not middle_open
+            and not ring_open
+            and not pinky_open
+        )
+        move_mode = (
+            index_open
+            and other_finger_folded
+            and thumb_open > 0.06
+        )
         # this will be mouse position
         index_x = int(index_tip.x * width)
         index_y = int(index_tip.y * height)
@@ -59,9 +70,10 @@ while True:
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
 
-        smooth_x += (mouse_x - smooth_x) * smoothing
-        smooth_y += (mouse_y - smooth_y) * smoothing
-        pyautogui.moveTo(int(smooth_x), int(smooth_y))
+        if move_mode and not is_pinching:
+            smooth_x += (mouse_x - smooth_x) * smoothing
+            smooth_y += (mouse_y - smooth_y) * smoothing
+            pyautogui.moveTo(int(smooth_x), int(smooth_y))
 
         cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
         cv2.putText(
