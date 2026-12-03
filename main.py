@@ -23,7 +23,7 @@ camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 camera.set(cv2.CAP_PROP_FPS, 30)
 print(camera.isOpened())
-time.sleep(2)
+time.sleep()
 detector = vision.HandLandmarker.create_from_options(options)
 
 pyautogui.PAUSE = 0 # no delay between pyautogui actions
@@ -94,15 +94,45 @@ activation_frames = 0
 idle_frames = 0
 
 # revolutionary (atleast for me) aero touch screen settings
-touch_depth = None
-touching = False
-touch_start_y = 0
-touch_start_time = 0
-touch_last_y = 0
-touch_scrolled = False
 
-touch_threshold = 0.12
-relase_threshold = 0.06
+air_x = None
+air_y = None 
+air_deadzone = 0.02
+air_min_speed = 0.18
+air_max_speed = 0.85
+
+def air_hover(frame, hand):
+    global air_x, air_y
+    height, width = frame.shape[:2]
+
+    target_x = hand[8].x * width
+    target_y = hand[8].y * height
+
+    target_x = max(0, min(width -1, target_x))
+    target_y = max(0, min(height - 1, target_y))
+
+    if air_x is None or air_y is None:
+        air_x, air_y = target_x, target_y
+
+    dx = target_x - air_x
+    dy = target_y - air_y
+
+    movement = math.hypot(dx, dy)
+
+    if movement < air_deadzone:
+        speed = min(
+            air_max_speed,
+            air_min_speed + movement / 65
+        )
+        air_x += dx * speed
+        air_y += dy * speed
+    position = (int(air_x), int(air_y))
+
+    cv2.circle(frame, position, 24, (255, 220, 80), 1)
+    cv2.circle(frame, position, 12, (255, 220, 80), 2)
+    cv2.circle(frame, position, 3, (255, 255, 255), -1)
+
+    return position
 
 
 #document below lateer
@@ -130,8 +160,7 @@ while True:
         idle_frames = 0
         previous_scroll_y = None
         scroll_accumulator = 0.0
-        touch_depth = None
-        touching = False
+        air_x, air_y = None, None
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
@@ -216,23 +245,10 @@ while True:
         elif idle_frames > 10:
             airscroll_active = False
                 
-        """
-        if airscroll_active and index_open and other_finger_folded:
-            current_y = hand[8].y
-
-            if previous_scroll_y is not None:
-                delta = current_y - previous_scroll_y
-                scroll_accumulator += delta * scroll_sensitivity
-                steps = int(scroll_accumulator)
-
-                if steps != 0:
-                    pyautogui.scroll(steps)
-                    scroll_accumulator -= steps
-            previous_scroll_y = current_y
+        if airscroll_active:
+            frame = air_hover(frame)
         else:
-            previous_scroll_y = None
-            scroll_accumulator = 0.0
-        """
+            air_x, air_y = None, None
 
         if airscroll_active and index_open and other_finger_folded:
             depth = (hand[8].z + hand[4].z) / palm_size
@@ -310,10 +326,11 @@ while True:
             (0,255,0),
             2
         )
-        for landmark in hand:
-            x = int(landmark.x * width)
-            y = int(landmark.y * height)
-            cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
+        if not airscroll_active:
+            for landmark in hand:
+                x = int(landmark.x * width)
+                y = int(landmark.y * height)
+                cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
     if airscroll_active:
         frame = draw_air_surface(frame)
