@@ -93,6 +93,17 @@ airscroll_active = False
 activation_frames = 0
 idle_frames = 0
 
+# revolutionary (atleast for me) aero touch screen settings
+touch_depth = None
+touching = False
+touch_start_y = 0
+touch_start_time = 0
+touch_last_y = 0
+touch_scrolled = False
+
+touch_threshold = 0.12
+relase_threshold = 0.06
+
 
 #document below lateer
 while True:
@@ -119,6 +130,8 @@ while True:
         idle_frames = 0
         previous_scroll_y = None
         scroll_accumulator = 0.0
+        touch_depth = None
+        touching = False
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
@@ -221,6 +234,58 @@ while True:
             scroll_accumulator = 0.0
         """
 
+        if airscroll_active and index_open and other_finger_folded:
+            depth = (hand[8].z + hand[4].z) / palm_size
+            if touch_depth is None:
+                touch_depth = depth
+
+            pressure = touch_depth - depth
+
+            if not touching and pressure > touch_threshold:
+                touching = True
+                touch_start_y = hand[8].y
+                touch_last_y = hand[8].y
+                touch_start_time = time.monotonic()
+                touch_scrolled = False
+            if touching:
+                movement_y = index_tip.y - touch_start_y
+
+                if abs(movement_y) > 0.02:
+                    touch_scrolled = True
+                if touch_scrolled:
+                    delta = index_tip.y - touch_start_y
+                    scroll_accumulator += delta * 150
+                    steps = int(scroll_accumulator)
+                    if steps != 0:
+                        pyautogui.scroll(steps)
+                        scroll_accumulator -= steps
+                touch_last_y = index_tip.y
+                if pressure < relase_threshold:
+                    if not touch_scrolled:
+                        pyautogui.click()
+                        touching = False
+                        scroll_accumulator = 0.0
+            color = (0, 255, 0) if touching else (255, 220, 80)
+            cv2.circle(
+                frame,
+                (index_x, index_y),
+                15,
+                color,
+                2
+            )
+            cv2.putText(
+                frame,
+                f"Depth: {pressure:.3f}",
+                (20, 120),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7,
+                color,
+                2
+            )
+        else:
+            touch_depth = None
+            touching = False
+            scroll_accumulator = 0.0
 
         if move_mode and not airscroll_active:
             movement = math.hypot(
