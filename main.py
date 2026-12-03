@@ -168,7 +168,10 @@ while True:
         image_format=mp.ImageFormat.SRGB,
         data=rgb_frame
     )
-    result = detector.detect_for_video(mp_image, time.monotonic() // 1_000_000)
+    result = detector.detect_for_video(
+        mp_image, 
+        time.monotonic_ns() // 1_000_000
+        )
 
     height, width, waste = frame.shape
 
