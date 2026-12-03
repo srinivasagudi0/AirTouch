@@ -19,14 +19,18 @@ options = vision.HandLandmarkerOptions(
     base_options= BaseOptions(
         model_asset_path="hand_landmarker.task"
     ),
-    num_hands=1
+    num_hands=1,
+    running_mode=vision.RunningMode.VIDEO,
+    min_hand_detection_confidence=0.65,
+    min_hand_presence_confidence=0.65,
+    min_tracking_confidence=0.65
 )
 
 #camera setup
 camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
-camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-camera.set(cv2.CAP_PROP_FPS, 30)
+camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+camera.set(cv2.CAP_PROP_FPS, 60)
 print(camera.isOpened())
 time.sleep(2)
 detector = vision.HandLandmarker.create_from_options(options)
@@ -100,43 +104,52 @@ activation_frames = 0
 idle_frames = 0
 
 # revolutionary (atleast for me) aero touch screen settings
-
 air_x = None
-air_y = None 
-air_deadzone = 2.5
-air_min_speed = 0.18
-air_max_speed = 0.85
+air_y = None
+air_time = None
+
+aim_gain = 1.8
 
 def air_hover(frame, hand):
-    global air_x, air_y
+    global air_x, air_y, air_time
+
     height, width = frame.shape[:2]
 
-    target_x = hand[8].x * width
-    target_y = hand[8].y * height
+    tip = hand[8]
+    joint = hand[6]
 
-    target_x = max(0, min(width -1, target_x))
-    target_y = max(0, min(height - 1, target_y))
+    direction_x = tip.x - joint.x
+    direction_y = tip.y - joint.y
+
+    target_x = tip.x + direction_x * aim_gain
+    target_y = tip.y + direction_y * aim_gain
+
+    target_x = max(0, min(1, target_x)) * width
+    target_y = max(0, min(1, target_y)) * height
+
+    now = time.monotonic()
 
     if air_x is None or air_y is None:
-        air_x, air_y = target_x, target_y
+        air_x = target_x
+        air_y = target_y
+        air_time = now
+        return frame
+
+    dt = max(0.001, min(0.1, now - air_time))
+    air_time = now
 
     dx = target_x - air_x
     dy = target_y - air_y
 
-    movement = math.hypot(dx, dy)
+    movement = math.hypot(dx, dy) / width
 
-    if movement > air_deadzone:
-        speed = min(
-            air_max_speed,
-            air_min_speed + movement / 65
-        )
-        air_x += dx * speed
-        air_y += dy * speed
-    position = (int(air_x), int(air_y))
+    response = min(60, 8 + movement * 350)
+    alpha = 1 - math.exp(-response * dt)
 
+    air_x += dx * alpha
+    air_y += dy * alpha
 
     return frame
-
 
 #document below lateer
 while True:
@@ -155,7 +168,7 @@ while True:
         image_format=mp.ImageFormat.SRGB,
         data=rgb_frame
     )
-    result = detector.detect(mp_image)
+    result = detector.detect_for_video(mp_image, time.monotonic() // 1_000_000)
 
     height, width, waste = frame.shape
 
@@ -267,7 +280,7 @@ while True:
                 pyautogui.moveTo(int(smooth_x), int(smooth_y))
         else:
             smooth_x, smooth_y = pyautogui.position()
-        cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
+
         
         if not airscroll_active:
             for landmark in hand:
@@ -301,10 +314,10 @@ while True:
     cv2.imshow("AIRTOUCH", frame)
 
     if airscroll_active:
-        cv2.resizeWindow("Air Touch", 240, 180)
-        cv2.moveWindow("Air Touch", screen_width - 260, 50)
+        cv2.resizeWindow("AIRTOUCH", 240, 180)
+        cv2.moveWindow("AIRTOUCH", screen_width - 260, 50)
     else:
-        cv2.resizeWindow("Air Touch", 640, 480)
+        cv2.resizeWindow("AIRTOUCH", 640, 480)
 
     if cv2.waitKey(1) == ord("q"):
         break
