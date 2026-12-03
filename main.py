@@ -23,7 +23,7 @@ camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 camera.set(cv2.CAP_PROP_FPS, 30)
 print(camera.isOpened())
-time.sleep()
+time.sleep(2)
 detector = vision.HandLandmarker.create_from_options(options)
 
 pyautogui.PAUSE = 0 # no delay between pyautogui actions
@@ -97,7 +97,7 @@ idle_frames = 0
 
 air_x = None
 air_y = None 
-air_deadzone = 0.02
+air_deadzone = 2.5
 air_min_speed = 0.18
 air_max_speed = 0.85
 
@@ -119,7 +119,7 @@ def air_hover(frame, hand):
 
     movement = math.hypot(dx, dy)
 
-    if movement < air_deadzone:
+    if movement > air_deadzone:
         speed = min(
             air_max_speed,
             air_min_speed + movement / 65
@@ -132,7 +132,7 @@ def air_hover(frame, hand):
     cv2.circle(frame, position, 12, (255, 220, 80), 2)
     cv2.circle(frame, position, 3, (255, 255, 255), -1)
 
-    return position
+    return frame
 
 
 #document below lateer
@@ -246,62 +246,9 @@ while True:
             airscroll_active = False
                 
         if airscroll_active:
-            frame = air_hover(frame)
+            frame = air_hover(frame, hand)
         else:
             air_x, air_y = None, None
-
-        if airscroll_active and index_open and other_finger_folded:
-            depth = (hand[8].z + hand[4].z) / palm_size
-            if touch_depth is None:
-                touch_depth = depth
-
-            pressure = touch_depth - depth
-
-            if not touching and pressure > touch_threshold:
-                touching = True
-                touch_start_y = hand[8].y
-                touch_last_y = hand[8].y
-                touch_start_time = time.monotonic()
-                touch_scrolled = False
-            if touching:
-                movement_y = index_tip.y - touch_start_y
-
-                if abs(movement_y) > 0.02:
-                    touch_scrolled = True
-                if touch_scrolled:
-                    delta = index_tip.y - touch_start_y
-                    scroll_accumulator += delta * 150
-                    steps = int(scroll_accumulator)
-                    if steps != 0:
-                        pyautogui.scroll(steps)
-                        scroll_accumulator -= steps
-                touch_last_y = index_tip.y
-                if pressure < relase_threshold:
-                    if not touch_scrolled:
-                        pyautogui.click()
-                        touching = False
-                        scroll_accumulator = 0.0
-            color = (0, 255, 0) if touching else (255, 220, 80)
-            cv2.circle(
-                frame,
-                (index_x, index_y),
-                15,
-                color,
-                2
-            )
-            cv2.putText(
-                frame,
-                f"Depth: {pressure:.3f}",
-                (20, 120),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.7,
-                color,
-                2
-            )
-        else:
-            touch_depth = None
-            touching = False
-            scroll_accumulator = 0.0
 
         if move_mode and not airscroll_active:
             movement = math.hypot(
@@ -317,15 +264,7 @@ while True:
         else:
             smooth_x, smooth_y = pyautogui.position()
         cv2.circle(frame, (index_x, index_y), 10, (255, 0, 0), -1)
-        cv2.putText(
-            frame,
-            f"x: {index_x}, y: {index_y}",
-            (20,40),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.8,
-            (0,255,0),
-            2
-        )
+        
         if not airscroll_active:
             for landmark in hand:
                 x = int(landmark.x * width)
