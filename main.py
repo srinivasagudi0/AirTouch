@@ -5,6 +5,11 @@ import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 import pyautogui
 from collections import deque
+from PyQt6.QRWidgets import QApplication
+from overlay import AirOverlay
+
+app = QApplication([])
+air_overlay = AirOverlay()
 
 # screen size
 screen_width, screen_height = pyautogui.size()
@@ -129,15 +134,13 @@ def air_hover(frame, hand):
         air_y += dy * speed
     position = (int(air_x), int(air_y))
 
-    cv2.circle(frame, position, 24, (255, 220, 80), 1)
-    cv2.circle(frame, position, 12, (255, 220, 80), 2)
-    cv2.circle(frame, position, 3, (255, 255, 255), -1)
 
     return frame
 
 
 #document below lateer
 while True:
+    cv2.namedWindow("AIRTOUCH", cv2.WINDOW_NORMAL)
     sucess, frame = camera.read()
     print(frame.mean() if sucess else "No frame")
     if not sucess:
@@ -273,7 +276,16 @@ while True:
                 cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
     if airscroll_active:
-        frame = draw_air_surface(frame)
+        if not air_overlay.isVisible():
+            air_overlay.show()
+        if air_x is not None and air_y is not None:
+            air_overlay.update_pointer(air_x / width, air_y / height)
+        else:
+            air_overlay.update_pointer(None, None)
+    else:
+        if air_overlay.isVisible():
+            air_overlay.deactivate()
+    app.processEvents()
 
     mode_text = "Air Mode" if airscroll_active else "Normal Mode"
 
@@ -287,6 +299,13 @@ while True:
         2
     )
     cv2.imshow("AIRTOUCH", frame)
+
+    if airscroll_active:
+        cv2.resizeWindow("Air Touch", 240, 100)
+        cv2.moveWindow("Air Touch", screen_width - 240, 50)
+    else:
+        cv2.resizeWindow("Air Touch", 640, 480)
+
     if cv2.waitKey(1) == ord("q"):
         break
 
