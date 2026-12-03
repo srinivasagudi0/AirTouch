@@ -5,7 +5,7 @@ import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 import pyautogui
 from collections import deque
-from PyQt6.QRWidgets import QApplication
+from PyQt6.QtWidgets import QApplication
 from overlay import AirOverlay
 
 app = QApplication([])
@@ -277,7 +277,7 @@ while True:
 
     if airscroll_active:
         if not air_overlay.isVisible():
-            air_overlay.show()
+            air_overlay.activate()
         if air_x is not None and air_y is not None:
             air_overlay.update_pointer(air_x / width, air_y / height)
         else:
@@ -301,8 +301,8 @@ while True:
     cv2.imshow("AIRTOUCH", frame)
 
     if airscroll_active:
-        cv2.resizeWindow("Air Touch", 240, 100)
-        cv2.moveWindow("Air Touch", screen_width - 240, 50)
+        cv2.resizeWindow("Air Touch", 240, 180)
+        cv2.moveWindow("Air Touch", screen_width - 260, 50)
     else:
         cv2.resizeWindow("Air Touch", 640, 480)
 
