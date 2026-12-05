@@ -7,9 +7,11 @@ import pyautogui
 from collections import deque
 from PyQt6.QtWidgets import QApplication
 from overlay import AirOverlay
+from precision import PrecisionEngine
 
 app = QApplication([])
 air_overlay = AirOverlay()
+precision = PrecisionEngine()
 
 # screen size
 screen_width, screen_height = pyautogui.size()
@@ -27,7 +29,7 @@ options = vision.HandLandmarkerOptions(
 )
 
 #camera setup
-camera = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
 camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 camera.set(cv2.CAP_PROP_FPS, 60)
@@ -106,52 +108,29 @@ idle_frames = 0
 # revolutionary (atleast for me) aero touch screen settings
 air_x = None
 air_y = None
-air_time = None
 
 aim_gain = 1.8
 
 def air_hover(frame, hand):
-    global air_x, air_y, air_time
+    global air_x, air_y
 
     height, width = frame.shape[:2]
 
     tip = hand[8]
     joint = hand[6]
 
-    direction_x = tip.x - joint.x
-    direction_y = tip.y - joint.y
+    target_x = tip.x + (tip.x - joint.x) * aim_gain
+    target_y = tip.y + (tip.y - joint.y) * aim_gain
 
-    target_x = tip.x + direction_x * aim_gain
-    target_y = tip.y + direction_y * aim_gain
+    target_x = max(0, min(1, target_x))
+    target_y = max(0, min(1, target_y))
 
-    target_x = max(0, min(1, target_x)) * width
-    target_y = max(0, min(1, target_y)) * height
-
-    now = time.monotonic()
-
-    if air_x is None or air_y is None:
-        air_x = target_x
-        air_y = target_y
-        air_time = now
-        return frame
-
-    dt = max(0.001, min(0.1, now - air_time))
-    air_time = now
-
-    dx = target_x - air_x
-    dy = target_y - air_y
-
-    movement = math.hypot(dx, dy) / width
-
-    response = min(60, 8 + movement * 350)
-    alpha = 1 - math.exp(-response * dt)
-
-    air_x += dx * alpha
-    air_y += dy * alpha
-
+    x, y = precision.update(target_x, target_y)
+    air_x = int(x * width)
+    air_y = int(y * height)
     return frame
 
-#document below lateer
+#document below later
 while True:
     cv2.namedWindow("AIRTOUCH", cv2.WINDOW_NORMAL)
     sucess, frame = camera.read()
@@ -268,6 +247,7 @@ while True:
         if airscroll_active:
             frame = air_hover(frame, hand)
         else:
+            precision.reset()
             air_x, air_y = None, None
 
         if move_mode and not airscroll_active:
