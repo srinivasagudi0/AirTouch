@@ -330,4 +330,4 @@ cv2.destroyAllWindows()
 
 
 ## to do:
-# document while true lop[]
+# make the pointer in air scroll precise before adding features
