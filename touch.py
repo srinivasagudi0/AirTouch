@@ -54,4 +54,16 @@ class TouchEngine:
                 self.clicked_at = time.monotonic()
                 self.click(*self.anchor)
 
-            
+        elif self.state == "CONTACT":
+            if (
+                self.depth < 0.04
+                and time.monotonic() - self.clicked_at > 0.15
+            ):
+                self.state = "HOVER"
+                self.anchor = None
+                self.baseline = size
+                self.depth = 0
+            if self.state in ("APPROACH", "CONTACT"):
+                return self.anchor
+            return x, y
+
