@@ -14,6 +14,7 @@ app = QApplication([])
 air_overlay = AirOverlay()
 precision = PrecisionEngine()
 touch = TouchEngine()
+missing_frames = 0
 
 # screen size
 screen_width, screen_height = pyautogui.size()
@@ -160,7 +161,7 @@ while True:
     height, width, waste = frame.shape
 
     if not result.hand_landmarks:
-        missing_frames = 1
+        missing_frames += 1
         activation_frames = 0
         idle_frames = 0
 
@@ -240,7 +241,7 @@ while True:
         elif distance > 0.35:
             is_pinching = False
 
-        if activate_scroll:
+        if airscroll_active:
             if idle_gesture:
                 idle_frames += 1
             else: 
@@ -255,7 +256,7 @@ while True:
                 air_x, air_y = None, None
                 print("Exited Air Mode")
             elif not idle_gesture:
-                if index_open or touch_state in (
+                if index_open or touch.state in (
                     "APPROACH", "CONTACT"
                 ):
                     frame = air_hover(frame, hand)
@@ -268,7 +269,7 @@ while True:
             if activation_frames > 5:
                 airscroll_active = True
                 activation_frames = 0
-                idle_frames = 9
+                idle_frames = 0
                 touch.reset()
                 precision.reset()
                 print("Entered Air Mode")
