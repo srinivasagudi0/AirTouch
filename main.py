@@ -158,16 +158,19 @@ while True:
         )
 
     height, width, waste = frame.shape
-    if not result.hand_landmarks:
-        touch.reset()
-        precision.reset()
 
     if not result.hand_landmarks:
+        missing_frames = 1
         activation_frames = 0
         idle_frames = 0
-        previous_scroll_y = None
-        scroll_accumulator = 0.0
-        air_x, air_y = None, None
+
+        if missing_frames > 10:
+            touch.reset()
+            precision.reset()
+            air_x, air_y = None, None
+    else:
+        missing_frames = 0
+    
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
