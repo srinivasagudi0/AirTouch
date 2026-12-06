@@ -130,8 +130,6 @@ def air_hover(frame, hand):
     x, y = precision.update(target_x, target_y)
 
     x, y = touch.update(hand, width, height, x, y, precision.locked)
-    if touch.state in ("APPROACH", "CONTACT"):
-        precision.reset()
 
     air_x = int(x * width)
     air_y = int(y * height)
@@ -244,7 +242,7 @@ while True:
         else:
             activation_frames = 0
 
-        if idle_gesture:
+        if idle_gesture and touch.state == "HOVER":
             idle_frames += 1
         else:
             idle_frames = 0
@@ -253,8 +251,7 @@ while True:
             airscroll_active = True
         elif idle_frames > 10:
             airscroll_active = False
-                
-        if airscroll_active and index_open and not idle_gesture:
+        if airscroll_active and index_open or touch.state in ("APPROACH", "CONTACT") and not idle_gesture:
             frame = air_hover(frame, hand)
         else:
             touch.reset()
