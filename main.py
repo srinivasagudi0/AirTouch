@@ -103,10 +103,10 @@ def finger_distance(a,b):
         a.z - b.z
     )
 
-# scrool activation and idle gesture and settings
+# Count the gestures for entering and leaving Air Mode.
 airscroll_active = False
 activation_frames = 0
-idle_frames = 0
+exit_frames = 0
 
 # revolutionary (atleast for me) aero touch screen settings
 air_x = None
@@ -164,7 +164,7 @@ while True:
     if not result.hand_landmarks:
         missing_frames += 1
         activation_frames = 0
-        idle_frames = 0
+        exit_frames = 0
 
         if missing_frames > 10:
             touch.reset()
@@ -191,14 +191,7 @@ while True:
             index_open and middle_open
             and not ring_open and not pinky_open
         )
-        idle_gesture = (
-            finger_angle(hand[5], hand[6], hand[8]) < 100
-            and finger_angle(hand[9], hand[10], hand[12]) < 100
-            and finger_angle(hand[13], hand[14], hand[16]) < 100
-            and finger_angle(hand[17], hand[18], hand[20]) < 100
-        ) # cancels scrolling mode and reeutrns to normal mouse movement and also will be useful in future.sa
-
-       
+        exit_gesture = index_open and middle_open and ring_open and pinky_open
 
         thumb_open = math.hypot(
             hand[4].x - hand[5].x,
@@ -225,18 +218,16 @@ while True:
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
 
-        # Keep pinch detection separate from the current mode.
-        # Otherwise Air Mode can mistake a click for the exit gesture.
-        pinch_gesture = (
-            distance < 0.22
+        valid_pinch = (
+            not airscroll_active
+            and other_finger_folded
+            and distance < 0.22
             and distance + 0.08 < min(
                 middle_distance,
                 ring_distance,
                 pinky_distance
             )
-            and other_finger_folded
         )
-        valid_pinch = pinch_gesture and not airscroll_active
 
         if valid_pinch:
             if not is_pinching:
@@ -246,25 +237,21 @@ while True:
             is_pinching = False
 
         if airscroll_active:
-            # A pinch/click is not the command to leave Air Mode.
-            if idle_gesture and not pinch_gesture:
-                idle_frames += 1
-            else: 
-                idle_frames = 0
+            if exit_gesture:
+                exit_frames += 1
+            else:
+                exit_frames = 0
+                if index_open or touch.state in ("APPROACH", "CONTACT"):
+                    frame = air_hover(frame, hand)
 
-            if idle_frames > 20:
+            if exit_frames > 20:
                 airscroll_active = False
-                idle_frames = 0
+                exit_frames = 0
                 activation_frames = 0
                 touch.reset()
                 precision.reset()
                 air_x, air_y = None, None
                 print("Exited Air Mode")
-            elif not idle_gesture:
-                if index_open or touch.state in (
-                    "APPROACH", "CONTACT"
-                ):
-                    frame = air_hover(frame, hand)
         else:
             if activate_scroll:
                 activation_frames += 1
@@ -274,7 +261,7 @@ while True:
             if activation_frames > 5:
                 airscroll_active = True
                 activation_frames = 0
-                idle_frames = 0
+                exit_frames = 0
                 touch.reset()
                 precision.reset()
                 print("Entered Air Mode")

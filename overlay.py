@@ -25,6 +25,9 @@ class AirOverlay(QWidget):
         self.setAttribute(
             Qt.WidgetAttribute.WA_ShowWithoutActivating
         )
+        self.setAttribute(
+            Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow
+        )
 
     def activate(self):
         self.setGeometry(self.screen().geometry())
