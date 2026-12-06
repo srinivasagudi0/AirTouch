@@ -160,8 +160,9 @@ while True:
         )
 
     height, width, waste = frame.shape
-    touch.reset()
-    precision.reset()
+    if not result.hand_landmarks:
+        touch.reset()
+        precision.reset()
 
     if not result.hand_landmarks:
         activation_frames = 0
