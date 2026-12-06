@@ -19,3 +19,39 @@ class TouchEngine:
             distances.append(math.hypot(dx, dy))
         return statistics.median(distances)
 
+    def update(self, hand, width, height, x, y, locked):
+        size = self.palm_size(hand, width, height)
+
+        if size < 1:
+            self.reset()
+            return x, y
+
+        if self.baseline is None:
+            self.samples.append(size)
+
+            if len(self.samples) >= 15:
+                self.baseline = statistics.median(
+                    self.samples
+                )
+
+                return x, y
+
+            raw_depth = size / self.baseline - 1
+
+            self.depth += (raw_depth - self.depth) * 0.35
+
+        if self.state == "HOVER":
+            if locked and self.depth < 0.04:
+                self.anchor = (x, y)
+            if self.anchor is not None and self.depth < 0.05:
+                self.state = "APPROACH"
+            elif not locked:
+                self.anchor = None
+                self.baseline += (size - self.baseline) * 0.08
+        if self.state == "APPROACH":
+            if self.depth >= 0.14:
+                self.state = "CONTACT"
+                self.clicked_at = time.monotonic()
+                self.click(*self.anchor)
+
+            
