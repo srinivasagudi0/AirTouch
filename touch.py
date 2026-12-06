@@ -67,3 +67,13 @@ class TouchEngine:
                 return self.anchor
             return x, y
 
+    def click(self, x, y):
+        sw,sh = pyautogui.size() # screen width and height
+
+        sx = max(1, min(sw - 2, int(x * sw)))
+        sy = max(1, min(sh - 2, int(y * sh)))
+
+        try:
+            pyautogui.click(sx, sy)
+        finally:
+            pyautogui.moveTo(sx, sy)
