@@ -8,10 +8,12 @@ from collections import deque
 from PyQt6.QtWidgets import QApplication
 from overlay import AirOverlay
 from precision import PrecisionEngine
+from remote import RemoteEngine
 from touch import TouchEngine
 
 app = QApplication([])
 air_overlay = AirOverlay()
+remote = RemoteEngine()
 precision = PrecisionEngine()
 touch = TouchEngine()
 missing_frames = 0
@@ -161,7 +163,8 @@ while True:
         exit_frames = 0
 
         if missing_frames == 11:
-            touch.reset()
+            remote.reset()
+            is_pinching = False
     else:
         missing_frames = 0
     
@@ -209,11 +212,8 @@ while True:
         index_y = int(index_tip.y * height)
         # Map the index finger position to the screen
         mouse_x = int((index_x / width) * screen_width)
-        mouse_y = int((index_y / height) * screen_height)
-
         valid_pinch = (
-            not airscroll_active
-            and other_finger_folded
+            other_finger_folded
             and distance < 0.22
             and distance + 0.08 < min(
                 middle_distance,
@@ -224,28 +224,43 @@ while True:
 
         if valid_pinch:
             if not is_pinching:
-                pyautogui.click()
+
+                if airscroll_active:
+                    remote.click()
+                else:
+                    pyautogui.click()
+
                 is_pinching = True
+
+        elif distance > 0.35:
+            is_pinching = False
         elif distance > 0.35:
             is_pinching = False
 
         if airscroll_active:
             if exit_gesture:
                 exit_frames += 1
+                remote.reset()
             else:
                 exit_frames = 0
-                aiming = index_angle > 115
-                if aiming or touch.state in ("APPROACH", "CONTACT"):
-                    air_hover(frame, hand, aiming)
+
+                pointing = (
+                    index_open
+                    and other_finger_folded
+                    and not is_pinching
+                    and distance > 0.40
+                )
+
+                remote.update(hand, pointing)
 
             if exit_frames > 20:
                 airscroll_active = False
                 exit_frames = 0
                 activation_frames = 0
-                touch.reset()
-                precision.reset()
-                air_x, air_y = None, None
+                remote.reset()
+
                 print("Exited Air Mode")
+
         else:
             if activate_scroll:
                 activation_frames += 1
@@ -256,8 +271,8 @@ while True:
                 airscroll_active = True
                 activation_frames = 0
                 exit_frames = 0
-                touch.reset()
-                precision.reset()
+                remote.reset()
+
                 print("Entered Air Mode")
 
 
@@ -291,7 +306,11 @@ while True:
             air_overlay.deactivate()
     app.processEvents()
 
-    mode_text = "Air Mode" if airscroll_active else "Normal Mode"
+    mode_text = (
+        "Swipe to select | Pinch to open"
+        if airscroll_active
+        else "Normal Mode"
+    )
 
     cv2.putText(
         frame,

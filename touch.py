@@ -55,24 +55,24 @@ class TouchEngine:
         self.depth += (raw_depth - self.depth) * 0.6
 
         if self.state == "HOVER":
-            if self.depth < 0.025:
+            if self.depth < 0.020:
                 self.anchor = aim
                 self.baseline += (size - self.baseline) * 0.06
                 return aim
             self.state = "APPROACH"
             self.approach_started_at = now
 
-        moved_away = math.dist(aim, self.anchor) > 0.05
+        moved_away = math.dist(aim, self.anchor) > 0.09
         if self.state == "APPROACH":
             # Let a shallow push or sideways movement give control back to aiming.
             if (
                 self.depth >= 0.012
                 and not moved_away
-                and now - self.approach_started_at <= 0.20
+                and now - self.approach_started_at <= 0.45
             ):
                 # Confirm the push across frames so a single noisy reading cannot click.
                 if (
-                    self.depth >= 0.055
+                    self.depth >= 0.045
                     and raw_depth >= 0.04
                     and now > self.approach_started_at
                 ):
