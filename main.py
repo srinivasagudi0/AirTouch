@@ -114,30 +114,24 @@ air_y = None
 
 aim_gain = 1.8
 
-def air_hover(frame, hand):
+def air_hover(frame, hand, aiming):
     global air_x, air_y
 
     height, width = frame.shape[:2]
 
-    tip = hand[8]
-    joint = hand[6]
+    x, y = air_x, air_y
+    if aiming:
+        tip = hand[8]
+        joint = hand[6]
+        target_x = tip.x + (tip.x - joint.x) * aim_gain
+        target_y = tip.y + (tip.y - joint.y) * aim_gain
+        x, y = precision.update(target_x, target_y)
 
-    target_x = tip.x + (tip.x - joint.x) * aim_gain
-    target_y = tip.y + (tip.y - joint.y) * aim_gain
-
-    target_x = max(0, min(1, target_x))
-    target_y = max(0, min(1, target_y))
-
-    x, y = precision.update(target_x, target_y)
-
-    x, y = touch.update(hand, width, height, x, y, precision.locked)
-
-    air_x = int(x * width)
-    air_y = int(y * height)
-    return frame
+    air_x, air_y = touch.update(hand, width, height, x, y)
 
 # Create the preview window once, not once per camera frame.
 cv2.namedWindow("AIRTOUCH", cv2.WINDOW_NORMAL)
+preview_air_mode = None
 
 #document below later
 while True:
@@ -166,10 +160,8 @@ while True:
         activation_frames = 0
         exit_frames = 0
 
-        if missing_frames > 10:
+        if missing_frames == 11:
             touch.reset()
-            precision.reset()
-            air_x, air_y = None, None
     else:
         missing_frames = 0
     
@@ -182,7 +174,8 @@ while True:
         middle_distance = finger_distance(hand[4], hand[12]) / palm_size
         ring_distance = finger_distance(hand[4], hand[16]) / palm_size
         pinky_distance = finger_distance(hand[4], hand[20]) / palm_size
-        index_open = finger_angle(hand[5], hand[6], hand[8]) > 140
+        index_angle = finger_angle(hand[5], hand[6], hand[8])
+        index_open = index_angle > 140
         middle_open = finger_angle(hand[9], hand[10], hand[12]) > 150
         ring_open = finger_angle(hand[13], hand[14], hand[16]) > 150
         pinky_open = finger_angle(hand[17], hand[18], hand[20]) > 150
@@ -241,8 +234,9 @@ while True:
                 exit_frames += 1
             else:
                 exit_frames = 0
-                if index_open or touch.state in ("APPROACH", "CONTACT"):
-                    frame = air_hover(frame, hand)
+                aiming = index_angle > 115
+                if aiming or touch.state in ("APPROACH", "CONTACT"):
+                    air_hover(frame, hand, aiming)
 
             if exit_frames > 20:
                 airscroll_active = False
@@ -291,10 +285,7 @@ while True:
     if airscroll_active:
         if not air_overlay.isVisible():
             air_overlay.activate()
-        if air_x is not None and air_y is not None:
-            air_overlay.update_pointer(air_x / width, air_y / height)
-        else:
-            air_overlay.update_pointer(None, None)
+        air_overlay.update_pointer(air_x, air_y)
     else:
         if air_overlay.isVisible():
             air_overlay.deactivate()
@@ -313,11 +304,13 @@ while True:
     )
     cv2.imshow("AIRTOUCH", frame)
 
-    if airscroll_active:
-        cv2.resizeWindow("AIRTOUCH", 240, 180)
-        cv2.moveWindow("AIRTOUCH", screen_width - 260, 50)
-    else:
-        cv2.resizeWindow("AIRTOUCH", 640, 480)
+    if preview_air_mode != airscroll_active:
+        preview_air_mode = airscroll_active
+        if airscroll_active:
+            cv2.resizeWindow("AIRTOUCH", 240, 180)
+            cv2.moveWindow("AIRTOUCH", screen_width - 260, 50)
+        else:
+            cv2.resizeWindow("AIRTOUCH", 640, 480)
 
     if cv2.waitKey(1) == ord("q"):
         break

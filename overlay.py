@@ -39,15 +39,16 @@ class AirOverlay(QWidget):
         self.hide()
 
     def update_pointer(self, x, y):
-        if x is None or y is None:
-            self.pointer = None
-        else:
-            self.pointer = QPointF(
+        pointer = None
+        if x is not None and y is not None:
+            pointer = QPointF(
                 x * self.width(),
                 y * self.height()
             )
 
-        self.update()
+        if pointer != self.pointer:
+            self.pointer = pointer
+            self.update()
 
     def paintEvent(self, event):
 

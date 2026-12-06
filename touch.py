@@ -14,6 +14,8 @@ class TouchEngine:
         self.samples = []
         self.state = "HOVER"
         self.anchor = None
+        self.last_update = None
+        self.approach_started_at = None
         self.clicked_at = None
 
     def palm_size(self, hand, width, height):
@@ -27,73 +29,69 @@ class TouchEngine:
             distances.append(math.hypot(dx, dy))
         return statistics.median(distances)
 
-    def update(self, hand, width, height, x, y, locked):
+    def update(self, hand, width, height, x, y):
 
         size = self.palm_size(hand, width, height)
         now = time.monotonic()
+        aim = (x, y)
 
         if size < 1:
             self.reset()
-            return x, y
+            return aim
+
+        if self.last_update is not None and now - self.last_update > 0.35:
+            self.reset()
+        self.last_update = now
 
         if self.baseline is None:
             self.samples.append(size)
+            self.anchor = aim
 
-            if len(self.samples) >= 10:
-                self.baseline = statistics.median(
-                    self.samples
-                )
-
-            return x, y
+            if len(self.samples) >= 6:
+                self.baseline = statistics.median(self.samples)
+            return aim
 
         raw_depth = size / self.baseline - 1
         self.depth += (raw_depth - self.depth) * 0.6
 
         if self.state == "HOVER":
+            if self.depth < 0.025:
+                self.anchor = aim
+                self.baseline += (size - self.baseline) * 0.06
+                return aim
+            self.state = "APPROACH"
+            self.approach_started_at = now
 
-            if locked and self.depth < 0.025:
-                self.anchor = (x, y)
-                self.anchor_time = now
-
-            if self.anchor is not None:
-
-                if self.depth >= 0.025:
-                    self.state = "APPROACH"
-
-                elif now - self.anchor_time > 0.35:
-                    self.anchor = None
-
-            if self.anchor is None:
-                self.baseline += (
-                    size - self.baseline
-                ) * 0.03
-
+        moved_away = math.dist(aim, self.anchor) > 0.05
         if self.state == "APPROACH":
-
-            if self.depth >= 0.07:
-                self.state = "CONTACT"
-                self.clicked_at = now
-                self.click(*self.anchor)
-
-            elif self.depth < 0.01:
-                self.state = "HOVER"
-                self.anchor = None
-
-        elif self.state == "CONTACT":
-
+            # Let a shallow push or sideways movement give control back to aiming.
             if (
-                self.depth < 0.02
-                and now - self.clicked_at > 0.15
+                self.depth >= 0.012
+                and not moved_away
+                and now - self.approach_started_at <= 0.20
             ):
-                self.state = "HOVER"
-                self.anchor = None
-                self.baseline = size
-                self.depth = 0
+                # Confirm the push across frames so a single noisy reading cannot click.
+                if (
+                    self.depth >= 0.055
+                    and raw_depth >= 0.04
+                    and now > self.approach_started_at
+                ):
+                    self.state = "CONTACT"
+                    self.clicked_at = now
+                    self.click(*self.anchor)
+                return self.anchor
+        else:
+            held_for = now - self.clicked_at
+            if self.depth >= 0.02 or held_for < 0.08:
+                if held_for < 0.10 and not moved_away:
+                    return self.anchor
+                return aim
 
-        if self.state in ("APPROACH", "CONTACT"):
-            return self.anchor
-
-        return x, y
+        self.state = "HOVER"
+        self.baseline = size
+        self.depth = 0
+        self.anchor = aim
+        return aim
     
     def click(self, x, y):
         sw,sh = pyautogui.size() # screen width and height
