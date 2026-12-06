@@ -8,6 +8,7 @@ class TouchEngine:
     def __init__(self):
         self.reset()
 
+
     def palm_size(self, hand, width, height):
         distances = []
 

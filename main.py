@@ -128,6 +128,11 @@ def air_hover(frame, hand):
     target_y = max(0, min(1, target_y))
 
     x, y = precision.update(target_x, target_y)
+
+    x, y = touch.update(hand, width, height, x, y, precision.locked)
+    if touch.state in ("APPROACH", "CONTACT"):
+        precision.reset()
+        
     air_x = int(x * width)
     air_y = int(y * height)
     return frame
