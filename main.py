@@ -4,18 +4,7 @@ import time
 import mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 import pyautogui
-from collections import deque
-from PyQt6.QtWidgets import QApplication
-from overlay import AirOverlay
-from precision import PrecisionEngine
-from remote import RemoteEngine
-from touch import TouchEngine
 
-app = QApplication([])
-air_overlay = AirOverlay()
-remote = RemoteEngine()
-precision = PrecisionEngine()
-touch = TouchEngine()
 missing_frames = 0
 
 # screen size
@@ -47,44 +36,8 @@ pyautogui.PAUSE = 0 # no delay between pyautogui actions
 
 # cursor/mouse movements
 smooth_x, smooth_y = pyautogui.position()
-smoothing = 0.25
 is_pinching = False
 
-
-# scrolling settings
-previous_scroll_y = None
-scroll_accumulator = 0.0
-scroll_sensitivity = 120
-
-
-def draw_air_surface(frame):
-    height, width = frame.shape[:2]
-    overlay = frame.copy()
-    spacing = 20
-
-    for x in range(0, width, spacing):
-        for y in range(0, height, spacing):
-            cv2.circle(
-                overlay,
-                (x, y),
-                2,
-                (255, 220, 80),
-                -1
-            )
-    cv2.addWeighted(overlay, 0.65, frame, 0.35, 0, frame)
-
-    cv2.putText(
-        frame,
-        "Air Mode Active",
-        (20, 35),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.7,
-        (255, 220, 80),
-        2
-    )
-    return frame
-
-# makes sure fingers can be little relaxed and still be considered open, this is important for the scrolling gesture.
 def finger_angle(a,b,c):
     ab = (a.x - b.x, a.y - b.y, a.z - b.z)
     cb = (c.x - b.x, c.y - b.y, c.z - b.z)
@@ -105,44 +58,14 @@ def finger_distance(a,b):
         a.z - b.z
     )
 
-# Count the gestures for entering and leaving Air Mode.
-airscroll_active = False
-activation_frames = 0
-exit_frames = 0
-
-# revolutionary (atleast for me) aero touch screen settings
-air_x = None
-air_y = None
-
-aim_gain = 1.8
-
-def air_hover(frame, hand, aiming):
-    global air_x, air_y
-
-    height, width = frame.shape[:2]
-
-    x, y = air_x, air_y
-    if aiming:
-        tip = hand[8]
-        joint = hand[6]
-        target_x = tip.x + (tip.x - joint.x) * aim_gain
-        target_y = tip.y + (tip.y - joint.y) * aim_gain
-        x, y = precision.update(target_x, target_y)
-
-    air_x, air_y = touch.update(hand, width, height, x, y)
-
-# Create the preview window once, not once per camera frame.
 cv2.namedWindow("AIRTOUCH", cv2.WINDOW_NORMAL)
-preview_air_mode = None
-
-#document below later
+cv2.resizeWindow("AIRTOUCH", 640, 480)
 while True:
     sucess, frame = camera.read()
     if not sucess:
         time.sleep(0.1)
         continue
-    
-    
+
     frame = cv2.flip(frame, 1)
     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
@@ -151,23 +74,20 @@ while True:
         data=rgb_frame
     )
     result = detector.detect_for_video(
-        mp_image, 
+        mp_image,
         time.monotonic_ns() // 1_000_000
         )
 
-    height, width, waste = frame.shape
+    height, width = frame.shape[:2]
 
     if not result.hand_landmarks:
         missing_frames += 1
-        activation_frames = 0
-        exit_frames = 0
 
         if missing_frames == 11:
-            remote.reset()
             is_pinching = False
     else:
         missing_frames = 0
-    
+
 
     for hand in result.hand_landmarks:
         index_tip = hand[8]
@@ -177,41 +97,28 @@ while True:
         middle_distance = finger_distance(hand[4], hand[12]) / palm_size
         ring_distance = finger_distance(hand[4], hand[16]) / palm_size
         pinky_distance = finger_distance(hand[4], hand[20]) / palm_size
-        index_angle = finger_angle(hand[5], hand[6], hand[8])
-        index_open = index_angle > 140
+        index_open = finger_angle(hand[5], hand[6], hand[8]) > 140
         middle_open = finger_angle(hand[9], hand[10], hand[12]) > 150
         ring_open = finger_angle(hand[13], hand[14], hand[16]) > 150
         pinky_open = finger_angle(hand[17], hand[18], hand[20]) > 150
 
-        activate_scroll = (
-            index_open and middle_open
-            and not ring_open and not pinky_open
-        )
-        exit_gesture = index_open and middle_open and ring_open and pinky_open
-
-        thumb_open = math.hypot(
-            hand[4].x - hand[5].x,
-            hand[4].y - hand[5].y
-        ) > 0.08
         other_finger_folded = (
             not middle_open
             and not ring_open
             and not pinky_open
         )
-        move_mode = (
+        can_move_cursor = (
             index_open
-            and not middle_open
-            and not ring_open
-            and not pinky_open
+            and other_finger_folded
             and distance > 0.40
             and not is_pinching
-            and not airscroll_active
         )
         # this will be mouse position
         index_x = int(index_tip.x * width)
         index_y = int(index_tip.y * height)
         # Map the index finger position to the screen
         mouse_x = int((index_x / width) * screen_width)
+        mouse_y = int((index_y / height) * screen_height)
         valid_pinch = (
             other_finger_folded
             and distance < 0.22
@@ -222,61 +129,13 @@ while True:
             )
         )
 
-        if valid_pinch:
-            if not is_pinching:
-
-                if airscroll_active:
-                    remote.click()
-                else:
-                    pyautogui.click()
-
-                is_pinching = True
-
-        elif distance > 0.35:
-            is_pinching = False
+        if valid_pinch and not is_pinching:
+            pyautogui.click()
+            is_pinching = True
         elif distance > 0.35:
             is_pinching = False
 
-        if airscroll_active:
-            if exit_gesture:
-                exit_frames += 1
-                remote.reset()
-            else:
-                exit_frames = 0
-
-                pointing = (
-                    index_open
-                    and other_finger_folded
-                    and not is_pinching
-                    and distance > 0.40
-                )
-
-                remote.update(hand, pointing)
-
-            if exit_frames > 20:
-                airscroll_active = False
-                exit_frames = 0
-                activation_frames = 0
-                remote.reset()
-
-                print("Exited Air Mode")
-
-        else:
-            if activate_scroll:
-                activation_frames += 1
-            else:
-                activation_frames = 0
-
-            if activation_frames > 5:
-                airscroll_active = True
-                activation_frames = 0
-                exit_frames = 0
-                remote.reset()
-
-                print("Entered Air Mode")
-
-
-        if move_mode and not airscroll_active:
+        if can_move_cursor:
             movement = math.hypot(
                 mouse_x - smooth_x,
                 mouse_y - smooth_y
@@ -290,53 +149,14 @@ while True:
         else:
             smooth_x, smooth_y = pyautogui.position()
 
-        
-        if not airscroll_active:
-            for landmark in hand:
-                x = int(landmark.x * width)
-                y = int(landmark.y * height)
-                cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
+        for landmark in hand:
+            x = int(landmark.x * width)
+            y = int(landmark.y * height)
+            cv2.circle(frame, (x, y), 5, (0, 255, 0), -1)
 
-    if airscroll_active:
-        if not air_overlay.isVisible():
-            air_overlay.activate()
-        air_overlay.update_pointer(air_x, air_y)
-    else:
-        if air_overlay.isVisible():
-            air_overlay.deactivate()
-    app.processEvents()
-
-    mode_text = (
-        "Swipe to select | Pinch to open"
-        if airscroll_active
-        else "Normal Mode"
-    )
-
-    cv2.putText(
-        frame,
-        mode_text,
-        (20, 80),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.8,
-        (0, 255, 0),
-        2
-    )
     cv2.imshow("AIRTOUCH", frame)
-
-    if preview_air_mode != airscroll_active:
-        preview_air_mode = airscroll_active
-        if airscroll_active:
-            cv2.resizeWindow("AIRTOUCH", 240, 180)
-            cv2.moveWindow("AIRTOUCH", screen_width - 260, 50)
-        else:
-            cv2.resizeWindow("AIRTOUCH", 640, 480)
-
     if cv2.waitKey(1) == ord("q"):
         break
 
 camera.release()
 cv2.destroyAllWindows()
-
-
-## to do:
-# make the pointer in air scroll precise before adding features
