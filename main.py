@@ -136,11 +136,12 @@ def air_hover(frame, hand):
     air_y = int(y * height)
     return frame
 
+# Create the preview window once, not once per camera frame.
+cv2.namedWindow("AIRTOUCH", cv2.WINDOW_NORMAL)
+
 #document below later
 while True:
-    cv2.namedWindow("AIRTOUCH", cv2.WINDOW_NORMAL)
     sucess, frame = camera.read()
-    print(frame.mean() if sucess else "No frame")
     if not sucess:
         time.sleep(0.1)
         continue
@@ -224,17 +225,20 @@ while True:
         mouse_x = int((index_x / width) * screen_width)
         mouse_y = int((index_y / height) * screen_height)
 
-        valid_pinch = (
+        # Keep pinch detection separate from the current mode.
+        # Otherwise Air Mode can mistake a click for the exit gesture.
+        pinch_gesture = (
             distance < 0.22
             and distance + 0.08 < min(
                 middle_distance,
                 ring_distance,
                 pinky_distance
             )
-            and not airscroll_active
+            and other_finger_folded
         )
+        valid_pinch = pinch_gesture and not airscroll_active
 
-        if valid_pinch and other_finger_folded:
+        if valid_pinch:
             if not is_pinching:
                 pyautogui.click()
                 is_pinching = True
@@ -242,7 +246,8 @@ while True:
             is_pinching = False
 
         if airscroll_active:
-            if idle_gesture:
+            # A pinch/click is not the command to leave Air Mode.
+            if idle_gesture and not pinch_gesture:
                 idle_frames += 1
             else: 
                 idle_frames = 0
