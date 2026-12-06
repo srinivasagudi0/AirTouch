@@ -41,10 +41,10 @@ class TouchEngine:
                 self.baseline = statistics.median(
                     self.samples
                 )
-                return x, y
+            return x, y
 
-            raw_depth = size / self.baseline - 1
-            self.depth += (raw_depth - self.depth) * 0.35
+        raw_depth = size / self.baseline - 1
+        self.depth += (raw_depth - self.depth) * 0.35
 
         if self.state == "HOVER":
             if locked and self.depth < 0.04:
@@ -59,6 +59,9 @@ class TouchEngine:
                 self.state = "CONTACT"
                 self.clicked_at = time.monotonic()
                 self.click(*self.anchor)
+            elif self.depth < 0.02:
+                self.state = "HOVER"
+                self.anchor = None
 
         elif self.state == "CONTACT":
             if (
@@ -69,9 +72,6 @@ class TouchEngine:
                 self.anchor = None
                 self.baseline = size
                 self.depth = 0
-            elif self.depth < 0.02:
-                self.state = "HOVER"
-                self.anchor = None
 
         if self.state in ("APPROACH", "CONTACT"):
             return self.anchor
