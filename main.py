@@ -238,25 +238,38 @@ while True:
             is_pinching = False
 
         if activate_scroll:
-            activation_frames += 1
-        else:
-            activation_frames = 0
+            if idle_gesture:
+                idle_frames += 1
+            else: 
+                idle_frames = 0
 
-        if idle_gesture and touch.state == "HOVER":
-            idle_frames += 1
+            if idle_frames > 20:
+                airscroll_active = False
+                idle_frames = 0
+                activation_frames = 0
+                touch.reset()
+                precision.reset()
+                air_x, air_y = None, None
+                print("Exited Air Mode")
+            elif not idle_gesture:
+                if index_open or touch_state in (
+                    "APPROACH", "CONTACT"
+                ):
+                    frame = air_hover(frame, hand)
         else:
-            idle_frames = 0
+            if activate_scroll:
+                activation_frames += 1
+            else:
+                activation_frames = 0
 
-        if activation_frames > 5:
-            airscroll_active = True
-        elif idle_frames > 10:
-            airscroll_active = False
-        if airscroll_active and index_open or touch.state in ("APPROACH", "CONTACT") and not idle_gesture:
-            frame = air_hover(frame, hand)
-        else:
-            touch.reset()
-            precision.reset()
-            air_x, air_y = None, None
+            if activation_frames > 5:
+                airscroll_active = True
+                activation_frames = 0
+                idle_frames = 9
+                touch.reset()
+                precision.reset()
+                print("Entered Air Mode")
+
 
         if move_mode and not airscroll_active:
             movement = math.hypot(
