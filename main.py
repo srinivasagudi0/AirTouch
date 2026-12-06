@@ -8,10 +8,12 @@ from collections import deque
 from PyQt6.QtWidgets import QApplication
 from overlay import AirOverlay
 from precision import PrecisionEngine
+from touch import TouchEngine
 
 app = QApplication([])
 air_overlay = AirOverlay()
 precision = PrecisionEngine()
+touch = TouchEngine()
 
 # screen size
 screen_width, screen_height = pyautogui.size()
@@ -153,6 +155,8 @@ while True:
         )
 
     height, width, waste = frame.shape
+    touch.reset()
+    precision.reset()
 
     if not result.hand_landmarks:
         activation_frames = 0
@@ -244,9 +248,10 @@ while True:
         elif idle_frames > 10:
             airscroll_active = False
                 
-        if airscroll_active:
+        if airscroll_active and index_open and not idle_gesture:
             frame = air_hover(frame, hand)
         else:
+            touch.reset()
             precision.reset()
             air_x, air_y = None, None
 
