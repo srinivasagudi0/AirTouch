@@ -31,7 +31,7 @@ options = vision.HandLandmarkerOptions(
 )
 
 #camera setup
-camera = cv2.VideoCapture(1, cv2.CAP_AVFOUNDATION)
+camera = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
 camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 camera.set(cv2.CAP_PROP_FPS, 60)
@@ -132,7 +132,7 @@ def air_hover(frame, hand):
     x, y = touch.update(hand, width, height, x, y, precision.locked)
     if touch.state in ("APPROACH", "CONTACT"):
         precision.reset()
-        
+
     air_x = int(x * width)
     air_y = int(y * height)
     return frame

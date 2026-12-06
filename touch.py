@@ -8,6 +8,13 @@ class TouchEngine:
     def __init__(self):
         self.reset()
 
+    def reset(self):
+        self.baseline = None
+        self.depth = 0
+        self.samples = []
+        self.state = "HOVER"
+        self.anchor = None
+        self.clicked_at = None
 
     def palm_size(self, hand, width, height):
         distances = []
